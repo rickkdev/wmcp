@@ -1,3 +1,5 @@
+import os
+import signal
 import subprocess
 from queue import Empty, Queue
 from threading import Thread
@@ -17,13 +19,17 @@ class Client:
             else None
         )
         self.process = None if self.url else subprocess.Popen(
-            target, stdin=subprocess.PIPE, stdout=subprocess.PIPE
+            target, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            start_new_session=os.name == "posix",
         )
         if self.process is not None:
             self._requests = Queue()
             self._replies = Queue()
-            Thread(target=self._stdio_io, args=(self.process, self._requests, self._replies),
-                   daemon=True).start()
+            self._worker = Thread(
+                target=self._stdio_io, args=(self.process, self._requests, self._replies),
+                daemon=True,
+            )
+            self._worker.start()
         self.next_id = 0
         try:
             self.contract = Contract.from_wire(self.call("initialize", version=VERSION))
@@ -48,6 +54,16 @@ class Client:
                 except OSError as exc:
                     replies.put(exc)
 
+    @staticmethod
+    def _kill_stdio(process):
+        if os.name == "posix":
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        else:
+            process.kill()
+
     def close(self):
         if self.process is not None:
             process, self.process = self.process, None
@@ -55,8 +71,9 @@ class Client:
             try:
                 process.wait(timeout=1)
             except subprocess.TimeoutExpired:
-                process.kill()
+                self._kill_stdio(process)
                 process.wait()
+            self._worker.join(timeout=1)
 
     def exchange(self, raw):
         """Send raw bytes (without a stdio newline) and parse the reply."""
@@ -73,7 +90,7 @@ class Client:
             try:
                 body = self._replies.get(timeout=self.timeout)
             except Empty:
-                self.process.kill()
+                self._kill_stdio(self.process)
                 self.close()
                 raise TimeoutError("stdio RPC response timed out") from None
             if isinstance(body, OSError):

@@ -1,3 +1,4 @@
+import os
 import re
 import socket
 import subprocess
@@ -46,6 +47,26 @@ time.sleep(30)
         with pytest.raises(TimeoutError, match="stdio RPC response timed out"):
             client.reset()
         assert process.poll() is not None
+
+
+@pytest.mark.skipif(os.name != "posix", reason="uses POSIX process groups")
+def test_stdio_timeout_closes_pipes_inherited_by_descendants():
+    script = """
+import subprocess
+import sys
+from wmcp import Server
+from wmcp.models import PointModel
+
+subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+print(Server(PointModel()).handle(sys.stdin.buffer.readline()).decode(), flush=True)
+sys.stdin.buffer.readline()
+"""
+    with Client([sys.executable, "-c", script]) as client:
+        client.timeout = 0.1
+        process = client.process
+        with pytest.raises(TimeoutError, match="stdio RPC response timed out"):
+            client.reset()
+        assert process.stdin.closed and process.stdout.closed
 
 
 def test_http():

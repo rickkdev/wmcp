@@ -1,4 +1,6 @@
 import subprocess
+from queue import Empty, Queue
+from threading import Thread
 from urllib.request import Request, urlopen
 
 from .protocol import VERSION, Contract, RPCError, dumps, loads, wire_tensor
@@ -14,6 +16,11 @@ class Client:
         self.process = None if self.url else subprocess.Popen(
             target, stdin=subprocess.PIPE, stdout=subprocess.PIPE
         )
+        if self.process is not None:
+            self._requests = Queue()
+            self._replies = Queue()
+            Thread(target=self._stdio_io, args=(self.process, self._requests, self._replies),
+                   daemon=True).start()
         self.next_id = 0
         try:
             self.contract = Contract.from_wire(self.call("initialize", version=VERSION))
@@ -27,17 +34,26 @@ class Client:
     def __exit__(self, *exc):
         self.close()
 
+    @staticmethod
+    def _stdio_io(process, requests, replies):
+        with process.stdin, process.stdout:
+            for line in iter(requests.get, None):
+                try:
+                    process.stdin.write(line)
+                    process.stdin.flush()
+                    replies.put(process.stdout.readline())
+                except OSError as exc:
+                    replies.put(exc)
+
     def close(self):
         if self.process is not None:
             process, self.process = self.process, None
-            process.stdin.close()
+            self._requests.put(None)
             try:
                 process.wait(timeout=1)
             except subprocess.TimeoutExpired:
                 process.kill()
                 process.wait()
-            finally:
-                process.stdout.close()
 
     def exchange(self, raw):
         """Send raw bytes (without a stdio newline) and parse the reply."""
@@ -50,9 +66,15 @@ class Client:
         else:
             if self.process is None:
                 raise ValueError("client is closed")
-            self.process.stdin.write(raw + b"\n")
-            self.process.stdin.flush()
-            body = self.process.stdout.readline()
+            self._requests.put(raw + b"\n")
+            try:
+                body = self._replies.get(timeout=self.timeout)
+            except Empty:
+                self.process.kill()
+                self.close()
+                raise TimeoutError("stdio RPC response timed out") from None
+            if isinstance(body, OSError):
+                raise body
             if not body.endswith(b"\n"):
                 raise ValueError("server closed stdout without a complete reply")
         return loads(body)

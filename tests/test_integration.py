@@ -1,6 +1,7 @@
 import re
 import socket
 import subprocess
+import sys
 from threading import Thread
 
 import pytest
@@ -15,6 +16,26 @@ def test_stdio(model, latent_shape):
     with Client(["wmcp", "serve", "--model", model, "--binary"]) as client:
         assert client.contract.spaces["latent"].shape == latent_shape
         assert check(client)[-1] == "error handling"
+
+
+def test_stdio_times_out_waiting_for_complete_reply():
+    script = """
+import sys
+import time
+from wmcp import Server
+from wmcp.models import PointModel
+
+print(Server(PointModel()).handle(sys.stdin.buffer.readline()).decode(), flush=True)
+sys.stdin.buffer.readline()
+print("{", end="", flush=True)
+time.sleep(30)
+"""
+    with Client([sys.executable, "-c", script]) as client:
+        client.timeout = 0.1
+        process = client.process
+        with pytest.raises(TimeoutError, match="stdio RPC response timed out"):
+            client.reset()
+        assert process.poll() is not None
 
 
 def test_http():

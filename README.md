@@ -73,6 +73,7 @@ Use `wmcp.Client(url_or_argv)` as a context manager on the planner side.
 It initializes on connect and exposes advertised shapes, dtypes and limits
 via `client.contract`. Use `binary=True` to send tensors as Base64;
 both output encodings are accepted regardless of that setting.
+The stdio client closes the connection on an RPC timeout.
 
 ## Development
 

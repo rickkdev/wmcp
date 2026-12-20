@@ -8,16 +8,17 @@ from urllib.request import Request, urlopen
 from .protocol import VERSION, Contract, RPCError, dumps, loads, wire_tensor
 
 
+def is_http_url(value):
+    return isinstance(value, str) and value.lower().startswith(("http://", "https://"))
+
+
 class Client:
     """Connect by HTTP URL, stdio argv, or a native Windows command line."""
 
     def __init__(self, target, *, binary=False, timeout=10):
         self.binary = binary
         self.timeout = timeout
-        self.url = (
-            target if isinstance(target, str) and target.startswith(("http://", "https://"))
-            else None
-        )
+        self.url = target if is_http_url(target) else None
         self.process = None if self.url else subprocess.Popen(
             target, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             start_new_session=os.name == "posix",

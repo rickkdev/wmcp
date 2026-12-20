@@ -6,7 +6,7 @@ import sys
 
 import numpy as np
 
-from .client import Client
+from .client import Client, is_http_url
 from .conformance import check
 from .models import InertialModel, PointModel
 from .planner import plan
@@ -17,7 +17,7 @@ MODELS = {"point": PointModel, "inertial": InertialModel}
 
 
 def _target(value):
-    if value.startswith(("http://", "https://")):
+    if is_http_url(value):
         return value
     command = value if os.name == "nt" else shlex.split(value)
     if not command or (isinstance(command, str) and not command.strip()):

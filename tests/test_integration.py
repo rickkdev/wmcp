@@ -22,6 +22,10 @@ def test_windows_stdio_command_keeps_original_quoting(monkeypatch):
         cli._target("  ")
 
 
+def test_https_target_is_case_insensitive():
+    assert cli._target("HTTPS://localhost/wmcp") == "HTTPS://localhost/wmcp"
+
+
 @pytest.mark.parametrize(("model", "latent_shape"), [("point", (2,)), ("inertial", (4,))])
 def test_stdio(model, latent_shape):
     with Client(["wmcp", "serve", "--model", model, "--binary"]) as client:
@@ -74,7 +78,7 @@ def test_http():
         thread = Thread(target=server.serve_forever)
         thread.start()
         try:
-            with Client(f"http://127.0.0.1:{server.server_port}/wmcp") as client:
+            with Client(cli._target(f"HtTp://127.0.0.1:{server.server_port}/wmcp")) as client:
                 assert check(client)[-1] == "error handling"
         finally:
             server.shutdown()

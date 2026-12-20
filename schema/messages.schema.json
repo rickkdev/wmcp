@@ -1,0 +1,605 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WMCP 0.1 core messages",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/success"
+    },
+    {
+      "$ref": "#/$defs/error"
+    }
+  ],
+  "$defs": {
+    "space": {
+      "type": "object",
+      "properties": {
+        "shape": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minItems": 1
+        },
+        "dtype": {
+          "enum": [
+            "float32",
+            "float64"
+          ]
+        },
+        "low": {
+          "type": "number"
+        },
+        "high": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "shape",
+        "dtype"
+      ],
+      "additionalProperties": true
+    },
+    "tensor": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/array"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "encoding": {
+              "const": "base64"
+            },
+            "dtype": {
+              "enum": [
+                "float32",
+                "float64"
+              ]
+            },
+            "shape": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "minItems": 1
+            },
+            "data": {
+              "type": "string",
+              "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$"
+            }
+          },
+          "required": [
+            "encoding",
+            "dtype",
+            "shape",
+            "data"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "array": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "$ref": "#/$defs/array"
+          }
+        ]
+      },
+      "minItems": 1
+    },
+    "request": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "jsonrpc": {
+              "const": "2.0"
+            },
+            "id": {
+              "type": [
+                "integer",
+                "string"
+              ]
+            },
+            "method": {
+              "const": "initialize"
+            },
+            "params": {
+              "$ref": "#/$defs/params/initialize"
+            }
+          },
+          "required": [
+            "jsonrpc",
+            "id",
+            "method",
+            "params"
+          ],
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "properties": {
+            "jsonrpc": {
+              "const": "2.0"
+            },
+            "id": {
+              "type": [
+                "integer",
+                "string"
+              ]
+            },
+            "method": {
+              "const": "encode"
+            },
+            "params": {
+              "$ref": "#/$defs/params/encode"
+            }
+          },
+          "required": [
+            "jsonrpc",
+            "id",
+            "method",
+            "params"
+          ],
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "properties": {
+            "jsonrpc": {
+              "const": "2.0"
+            },
+            "id": {
+              "type": [
+                "integer",
+                "string"
+              ]
+            },
+            "method": {
+              "const": "predict"
+            },
+            "params": {
+              "$ref": "#/$defs/params/predict"
+            }
+          },
+          "required": [
+            "jsonrpc",
+            "id",
+            "method",
+            "params"
+          ],
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "properties": {
+            "jsonrpc": {
+              "const": "2.0"
+            },
+            "id": {
+              "type": [
+                "integer",
+                "string"
+              ]
+            },
+            "method": {
+              "const": "score"
+            },
+            "params": {
+              "$ref": "#/$defs/params/score"
+            }
+          },
+          "required": [
+            "jsonrpc",
+            "id",
+            "method",
+            "params"
+          ],
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "properties": {
+            "jsonrpc": {
+              "const": "2.0"
+            },
+            "id": {
+              "type": [
+                "integer",
+                "string"
+              ]
+            },
+            "method": {
+              "const": "decode"
+            },
+            "params": {
+              "$ref": "#/$defs/params/decode"
+            }
+          },
+          "required": [
+            "jsonrpc",
+            "id",
+            "method",
+            "params"
+          ],
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "properties": {
+            "jsonrpc": {
+              "const": "2.0"
+            },
+            "id": {
+              "type": [
+                "integer",
+                "string"
+              ]
+            },
+            "method": {
+              "const": "reset"
+            },
+            "params": {
+              "$ref": "#/$defs/params/reset"
+            }
+          },
+          "required": [
+            "jsonrpc",
+            "id",
+            "method"
+          ],
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "properties": {
+            "jsonrpc": {
+              "const": "2.0"
+            },
+            "id": {
+              "type": [
+                "integer",
+                "string"
+              ]
+            },
+            "method": {
+              "const": "sample_actions"
+            },
+            "params": {
+              "$ref": "#/$defs/params/sample_actions"
+            }
+          },
+          "required": [
+            "jsonrpc",
+            "id",
+            "method",
+            "params"
+          ],
+          "additionalProperties": true
+        }
+      ]
+    },
+    "success": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "const": "2.0"
+        },
+        "id": {
+          "type": [
+            "integer",
+            "string"
+          ]
+        },
+        "result": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/results/encode"
+            },
+            {
+              "$ref": "#/$defs/results/predict"
+            },
+            {
+              "$ref": "#/$defs/results/score"
+            },
+            {
+              "$ref": "#/$defs/results/decode"
+            },
+            {
+              "$ref": "#/$defs/results/reset"
+            },
+            {
+              "$ref": "#/$defs/results/sample_actions"
+            },
+            {
+              "$ref": "#/$defs/results/initialize"
+            }
+          ]
+        }
+      },
+      "required": [
+        "jsonrpc",
+        "id",
+        "result"
+      ],
+      "not": {"required": ["error"]},
+      "additionalProperties": true
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "const": "2.0"
+        },
+        "id": {
+          "type": [
+            "integer",
+            "string",
+            "null"
+          ]
+        },
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "integer"
+            },
+            "message": {
+              "type": "string"
+            },
+            "data": {}
+          },
+          "required": [
+            "code",
+            "message"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "jsonrpc",
+        "id",
+        "error"
+      ],
+      "not": {"required": ["result"]},
+      "additionalProperties": true
+    },
+    "params": {
+      "initialize": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "encode": {
+        "type": "object",
+        "properties": {
+          "observation": {
+            "$ref": "#/$defs/tensor"
+          }
+        },
+        "required": [
+          "observation"
+        ],
+        "additionalProperties": false
+      },
+      "predict": {
+        "type": "object",
+        "properties": {
+          "latent": {
+            "$ref": "#/$defs/tensor"
+          },
+          "actions": {
+            "$ref": "#/$defs/tensor"
+          }
+        },
+        "required": [
+          "latent",
+          "actions"
+        ],
+        "additionalProperties": false
+      },
+      "score": {
+        "type": "object",
+        "properties": {
+          "latent": {
+            "$ref": "#/$defs/tensor"
+          },
+          "goal": {
+            "$ref": "#/$defs/tensor"
+          }
+        },
+        "required": [
+          "latent",
+          "goal"
+        ],
+        "additionalProperties": false
+      },
+      "decode": {
+        "type": "object",
+        "properties": {
+          "latent": {
+            "$ref": "#/$defs/tensor"
+          }
+        },
+        "required": [
+          "latent"
+        ],
+        "additionalProperties": false
+      },
+      "reset": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "sample_actions": {
+        "type": "object",
+        "properties": {
+          "batch": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "horizon": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "batch",
+          "horizon"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "results": {
+      "encode": {
+        "type": "object",
+        "properties": {
+          "latent": {
+            "$ref": "#/$defs/tensor"
+          }
+        },
+        "required": [
+          "latent"
+        ],
+        "additionalProperties": true
+      },
+      "predict": {
+        "type": "object",
+        "properties": {
+          "latents": {
+            "$ref": "#/$defs/tensor"
+          }
+        },
+        "required": [
+          "latents"
+        ],
+        "additionalProperties": true
+      },
+      "score": {
+        "type": "object",
+        "properties": {
+          "cost": {
+            "$ref": "#/$defs/tensor"
+          }
+        },
+        "required": [
+          "cost"
+        ],
+        "additionalProperties": true
+      },
+      "decode": {
+        "type": "object",
+        "properties": {
+          "observation": {
+            "$ref": "#/$defs/tensor"
+          }
+        },
+        "required": [
+          "observation"
+        ],
+        "additionalProperties": true
+      },
+      "reset": {
+        "type": "object",
+        "properties": {
+          "observation": {
+            "$ref": "#/$defs/tensor"
+          }
+        },
+        "required": [
+          "observation"
+        ],
+        "additionalProperties": true
+      },
+      "sample_actions": {
+        "type": "object",
+        "properties": {
+          "actions": {
+            "$ref": "#/$defs/tensor"
+          }
+        },
+        "required": [
+          "actions"
+        ],
+        "additionalProperties": true
+      },
+      "initialize": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "const": "0.1"
+          },
+          "name": {
+            "type": "string"
+          },
+          "spaces": {
+            "type": "object",
+            "properties": {
+              "observation": {
+                "$ref": "#/$defs/space"
+              },
+              "action": {
+                "$ref": "#/$defs/space"
+              },
+              "latent": {
+                "$ref": "#/$defs/space"
+              }
+            },
+            "required": [
+              "observation",
+              "action",
+              "latent"
+            ],
+            "additionalProperties": true
+          },
+          "max_batch": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "max_horizon": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "optional_methods": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "decode",
+                "reset",
+                "sample_actions"
+              ]
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "version",
+          "name",
+          "spaces",
+          "max_batch",
+          "max_horizon",
+          "optional_methods"
+        ],
+        "additionalProperties": true
+      }
+    }
+  }
+}

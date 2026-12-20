@@ -23,7 +23,8 @@ def plan(client, state, goal, rng, *, horizon=8, population=128, iterations=5):
     best, best_cost = None, float("inf")
     for _ in range(iterations):
         actions = np.clip(rng.normal(mean, deviation, size=(batch, *shape)), low, high).astype(dtype)
-        actions[0] = mean
+        if batch > 1:
+            actions[0] = mean
         end = client.predict(states, actions)[:, -1]
         cost = client.score(end, goals)
         rank = np.argsort(cost)

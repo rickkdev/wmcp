@@ -93,6 +93,17 @@ def test_binary_is_little_endian():
 
 
 @pytest.mark.parametrize("binary", [False, True])
+@pytest.mark.parametrize("values", [
+    [[True, 1]],
+    ((1, np.bool_(False)),),
+    [np.array([True, False]), [1, 2]],
+])
+def test_tensor_serialization_rejects_mixed_booleans(values, binary):
+    with pytest.raises(ValueError, match="booleans are not tensor numbers"):
+        wire_tensor(values, "float32", binary)
+
+
+@pytest.mark.parametrize("binary", [False, True])
 def test_server_passes_writable_tensors_to_models(binary):
     class InPlaceModel(PointModel):
         def encode(self, observation):

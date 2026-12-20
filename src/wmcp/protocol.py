@@ -80,6 +80,14 @@ def _numeric_tree(value):
     return number(value)
 
 
+def _contains_bool(value):
+    if isinstance(value, (list, tuple)):
+        return any(_contains_bool(item) for item in value)
+    if isinstance(value, np.ndarray):
+        return value.dtype.kind == "b"
+    return isinstance(value, (bool, np.bool_))
+
+
 def tensor(value, dtype, *, model_output=False):
     target = DTYPES[dtype]
     if isinstance(value, dict) and not model_output:
@@ -102,6 +110,8 @@ def tensor(value, dtype, *, model_output=False):
         arr = np.frombuffer(data, dtype=target).reshape(shape).copy()
     else:
         if model_output:
+            if _contains_bool(value):
+                raise ValueError("booleans are not tensor numbers")
             value = np.asarray(value)
             if value.dtype.kind not in "iuf":
                 raise ValueError("expected a numeric tensor")

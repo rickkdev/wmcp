@@ -3,12 +3,22 @@ import socket
 import subprocess
 import sys
 from threading import Thread
+from types import SimpleNamespace
 
 import pytest
 
 from wmcp import Client, Server
+from wmcp import cli
 from wmcp.conformance import check
 from wmcp.models import InertialModel
+
+
+def test_windows_stdio_command_keeps_original_quoting(monkeypatch):
+    monkeypatch.setattr(cli, "os", SimpleNamespace(name="nt"))
+    command = r'"C:\Program Files\Python\python.exe" "C:\local models\server.py"'
+    assert cli._target(command) == command
+    with pytest.raises(ValueError, match="empty server command"):
+        cli._target("  ")
 
 
 @pytest.mark.parametrize(("model", "latent_shape"), [("point", (2,)), ("inertial", (4,))])

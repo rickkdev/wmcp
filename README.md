@@ -70,6 +70,7 @@ only if supported. Run `wmcp.Server(MyModel()).serve_stdio()` or use
 `Server.http_server()` as a context manager and call `serve_forever()`.
 
 Use `wmcp.Client(url_or_argv)` as a context manager on the planner side.
+On Windows the CLI passes server command lines through without POSIX splitting.
 It initializes on connect and exposes advertised shapes, dtypes and limits
 via `client.contract`. Use `binary=True` to send tensors as Base64;
 both output encodings are accepted regardless of that setting.

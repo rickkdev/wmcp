@@ -1,5 +1,6 @@
 import argparse
 import json
+import os
 import shlex
 import sys
 
@@ -18,10 +19,10 @@ MODELS = {"point": PointModel, "inertial": InertialModel}
 def _target(value):
     if value.startswith(("http://", "https://")):
         return value
-    argv = shlex.split(value)
-    if not argv:
+    command = value if os.name == "nt" else shlex.split(value)
+    if not command or (isinstance(command, str) and not command.strip()):
         raise ValueError("empty server command")
-    return argv
+    return command
 
 
 def _demo(client, start, goal, steps):

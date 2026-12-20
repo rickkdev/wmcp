@@ -92,6 +92,19 @@ def test_binary_is_little_endian():
     np.testing.assert_array_equal(tensor(encoded, "float32"), [[1, -2]])
 
 
+@pytest.mark.parametrize("binary", [False, True])
+def test_server_passes_writable_tensors_to_models(binary):
+    class InPlaceModel(PointModel):
+        def encode(self, observation):
+            observation += 1
+            return observation
+
+    server = Server(InPlaceModel())
+    value = wire_tensor([[0, 1]], "float32", binary)
+    response = server.handle(dumps(request("encode", {"observation": value})).encode())
+    assert loads(response)["result"]["latent"] == [[1, 2]]
+
+
 class MinimalModel(WorldModel):
     name = "minimal"
     spaces = {"observation": Space((1,), low=0.1, high=0.1),

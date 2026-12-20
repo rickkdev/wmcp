@@ -99,7 +99,7 @@ def tensor(value, dtype, *, model_output=False):
         if (len(data) != math.prod(shape) * target.itemsize
                 or base64.b64encode(data).decode("ascii") != value["data"]):
             raise ValueError("binary tensor byte length or padding is invalid")
-        arr = np.frombuffer(data, dtype=target).reshape(shape)
+        arr = np.frombuffer(data, dtype=target).reshape(shape).copy()
     else:
         if model_output:
             value = np.asarray(value)

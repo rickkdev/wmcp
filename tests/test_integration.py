@@ -1,4 +1,5 @@
 import re
+import socket
 import subprocess
 from threading import Thread
 
@@ -23,6 +24,21 @@ def test_http():
         try:
             with Client(f"http://127.0.0.1:{server.server_port}/wmcp") as client:
                 assert check(client)[-1] == "error handling"
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+def test_http_closes_idle_request():
+    with Server(InertialModel()).http_server(port=0, request_timeout=0.1) as server:
+        thread = Thread(target=server.serve_forever)
+        thread.start()
+        try:
+            with socket.create_connection(server.server_address, timeout=2) as connection:
+                connection.sendall(b"POST /wmcp HTTP/1.1\r\n")
+                assert connection.recv(1) == b""
+            with Client(f"http://127.0.0.1:{server.server_port}/wmcp") as client:
+                assert client.contract.name == "inertial"
         finally:
             server.shutdown()
             thread.join()

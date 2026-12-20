@@ -89,10 +89,12 @@ class Server:
             sys.stdout.buffer.write(self.handle(line) + b"\n")
             sys.stdout.buffer.flush()
 
-    def http_server(self, host="127.0.0.1", port=8765):
+    def http_server(self, host="127.0.0.1", port=8765, *, request_timeout=5):
         rpc = self
 
         class Handler(BaseHTTPRequestHandler):
+            timeout = request_timeout
+
             def do_POST(self):
                 if self.path != "/wmcp":
                     self.send_error(404)
